@@ -49,12 +49,8 @@ export function Navbar() {
           >
             Home
           </Link>
-          <Link
-            href="/generate"
-            onClick={(e) => handleNavClick(e, "/generate")}
-            className="transition hover:text-white"
-          >
-            Generate TechRap
+          <Link href="/dashboard" className="transition hover:text-white">
+            Dashboard
           </Link>
           <Link href="/wrapped/2026" className="transition hover:text-white">
             Wrapped
