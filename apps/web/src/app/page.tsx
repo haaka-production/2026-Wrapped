@@ -3,16 +3,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import {
-  ArrowRight,
-  Compass,
-  Layers,
-  Loader2,
-  ShieldCheck,
-  Sparkles,
-  Terminal,
-} from "lucide-react";
+import { ArrowRight, Compass, Loader2 } from "lucide-react";
 
+import { MotionPrefProvider } from "@/components/ui/motion";
+import { InlineNotice } from "@/components/ui/StatePanel";
+import { WrappedPreview } from "@/components/ui/WrappedPreview";
 import { useSession } from "@/hooks/useSession";
 import { apiFetch } from "@/lib/api";
 import type {
@@ -23,17 +18,63 @@ import type {
 
 const YEAR = 2026;
 
+const STAGES = [
+  "Linking public profiles",
+  "Syncing public activity",
+  "Composing your story",
+] as const;
+
+const STEPS = [
+  {
+    n: "1",
+    title: "Enter a GitHub username",
+    body: "Discovery follows the links on your public GitHub profile to find your LeetCode, Dev.to and other handles. Add any it misses.",
+  },
+  {
+    n: "2",
+    title: "We read what is public",
+    body: "Repositories, commits, solved problems, contests and articles from 2026. Each platform reports how much history it could return.",
+  },
+  {
+    n: "3",
+    title: "Scroll your year, then share it",
+    body: "Your Wrapped is a story of chapters. Export a poster, or publish a link you can revoke at any time.",
+  },
+];
+
+const PRINCIPLES = [
+  {
+    title: "No sign-up",
+    body: "No login, no email, no OAuth tokens. Nothing private is ever requested.",
+  },
+  {
+    title: "Public data only",
+    body: "Only what anyone can already see on your public profiles.",
+  },
+  {
+    title: "Delete it anytime",
+    body: "Clear data removes your session. A shared link can be revoked in one click.",
+  },
+];
+
 export default function HomePage() {
+  return (
+    <MotionPrefProvider>
+      <Home />
+    </MotionPrefProvider>
+  );
+}
+
+function Home() {
   const router = useRouter();
   const { ensureSession } = useSession();
 
   const [platforms, setPlatforms] = useState<MCPPlatformCatalogEntry[]>([]);
   const [githubInput, setGithubInput] = useState("");
-  const [optionalHandles, setOptionalHandles] = useState<
-    Record<string, string>
-  >({});
+  const [optionalHandles, setOptionalHandles] = useState<Record<string, string>>({});
   const [discovering, setDiscovering] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [stage, setStage] = useState(0);
   const [discoveryNote, setDiscoveryNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -102,6 +143,7 @@ export default function HomePage() {
     }
 
     setSubmitting(true);
+    setStage(0);
     setError(null);
     try {
       await ensureSession();
@@ -126,11 +168,13 @@ export default function HomePage() {
         });
       }
 
+      setStage(1);
       await apiFetch("/api/v1/sync", {
         method: "POST",
         body: JSON.stringify({ year: YEAR, run_inline: true }),
       });
 
+      setStage(2);
       await apiFetch(`/api/v1/wrapped/${YEAR}/generate`, { method: "POST" });
       router.push(`/wrapped/${YEAR}`);
     } catch (err) {
@@ -139,7 +183,6 @@ export default function HomePage() {
           ? err.message
           : "Failed to fetch public data and generate Wrapped.",
       );
-    } finally {
       setSubmitting(false);
     }
   }
@@ -147,169 +190,193 @@ export default function HomePage() {
   const optionalPlatforms = platforms.filter((p) => p.id !== "github");
 
   return (
-    <main className="relative min-h-[calc(100vh-57px)] overflow-hidden px-6 py-14">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(124,58,237,0.24),_transparent_55%)]" />
-      <div className="relative z-10 mx-auto max-w-4xl">
-        <div className="text-center">
-          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-violet-500/30 bg-violet-500/10 px-4 py-1.5 text-xs font-medium text-violet-300">
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>TechRap 2026 — Anonymous &amp; Public-Data Only</span>
-          </div>
-
-          <h1 className="bg-gradient-to-r from-white via-blue-100 to-cyan-300 bg-clip-text text-4xl font-bold tracking-tight text-transparent sm:text-5xl">
-            Your year. Your code. Your story.
-          </h1>
-
-          <p className="mx-auto mt-4 max-w-2xl text-sm text-slate-400 sm:text-base">
-            Enter your GitHub username or profile URL once below, optionally add
-            any other public developer handles, and generate your 2026 Wrapped.
-          </p>
-        </div>
-
-        <form
-          onSubmit={handleGenerate}
-          className="mt-10 rounded-3xl border border-white/10 bg-surface/90 p-6 shadow-2xl backdrop-blur sm:p-8"
-        >
-          {error && (
-            <p className="mb-5 rounded-xl border border-red-500/30 bg-red-500/10 p-3.5 text-sm text-red-300">
-              {error}
+    <main>
+      {/* ---------------- Hero: the first screen, alone ---------------- */}
+      <section className="screen flex flex-col justify-center">
+        <div className="wrap grid items-center gap-12 lg:grid-cols-12">
+          <div className="lg:col-span-5" data-enter>
+            <p className="t-meta">{YEAR} · Anonymous · Public data only</p>
+            <h1 className="t-display mt-4 text-[40px] leading-[1.02] text-bone-50 sm:text-[56px] lg:text-[72px]">
+              Your {YEAR} in code, as a story.
+            </h1>
+            <p className="mt-6 max-w-[42ch] text-lg leading-relaxed text-bone-200 sm:text-xl">
+              Enter a GitHub username. TechRap reads your public activity and builds a
+              scrollable recap with a poster to share. No sign-up.
             </p>
-          )}
-          {discoveryNote && (
-            <p className="mb-5 rounded-xl border border-cyan-500/30 bg-cyan-500/10 p-3.5 text-sm text-cyan-200">
-              {discoveryNote}
-            </p>
-          )}
 
-          {/* Required GitHub Field */}
-          <div>
-            <div className="flex items-center justify-between">
-              <label
-                htmlFor="github-input"
-                className="text-sm font-semibold text-white"
-              >
-                GitHub <span className="text-xs font-medium text-violet-300">(Required)</span>
-              </label>
-              <span className="text-xs text-slate-400">
-                Public repos, languages &amp; recent events
-              </span>
-            </div>
-            <div className="mt-2 flex flex-col gap-3 sm:flex-row">
-              <input
-                id="github-input"
-                type="text"
-                required
-                value={githubInput}
-                onChange={(e) => setGithubInput(e.target.value)}
-                placeholder="GitHub username or https://github.com/username"
-                className="flex-1 rounded-xl border border-white/15 bg-background/80 px-4 py-3 text-sm text-white placeholder-slate-500 outline-none focus:border-violet-500"
-              />
-              <button
-                type="button"
-                disabled={discovering}
-                onClick={handleDiscover}
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-violet-500/40 bg-violet-500/15 px-4 py-3 text-xs font-semibold text-violet-200 transition hover:bg-violet-500/25 disabled:opacity-50"
-              >
-                {discovering ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Compass className="h-4 w-4" />
-                )}
-                <span>{discovering ? "Discovering..." : "Discover Linked"}</span>
-              </button>
-            </div>
-          </div>
-
-          {/* All Optional Platforms */}
-          <div className="mt-7 border-t border-white/10 pt-6">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-white">
-                Other Developer Platforms{" "}
-                <span className="text-xs font-normal text-slate-400">
-                  (Optional)
-                </span>
-              </h2>
-              <Link
-                href="/platforms"
-                className="text-xs text-slate-400 underline-offset-4 hover:text-white hover:underline"
-              >
-                Platform capabilities
-              </Link>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              {optionalPlatforms.map((plat) => (
-                <div key={plat.id}>
-                  <label className="block text-xs font-medium text-slate-300">
-                    {plat.name}{" "}
-                    <span className="text-[11px] text-slate-500">
-                      (optional · {plat.historical_coverage.replace(/_/g, " ")})
-                    </span>
-                  </label>
-                  <input
-                    type="text"
-                    value={optionalHandles[plat.id] ?? ""}
-                    onChange={(e) =>
-                      setOptionalHandles((prev) => ({
-                        ...prev,
-                        [plat.id]: e.target.value,
-                      }))
-                    }
-                    placeholder={`Username or ${plat.website}/...`}
-                    className="mt-1.5 w-full rounded-xl border border-white/10 bg-background/80 px-3.5 py-2 text-sm text-white placeholder-slate-500 outline-none focus:border-violet-500"
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-5">
-            <span className="text-xs text-slate-400">
-              No sign-up or OAuth required · Public data fetched via TechRap MCP
-            </span>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-violet-600 to-blue-600 px-6 py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
+            <form
+              id="generate"
+              onSubmit={handleGenerate}
+              aria-busy={submitting}
+              className="mt-8"
             >
-              {submitting ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <ArrowRight className="h-4 w-4" />
+              <label htmlFor="github-input" className="t-meta">
+                GitHub username or profile URL
+              </label>
+              <div className="mt-2 flex flex-col gap-3 sm:flex-row">
+                <input
+                  id="github-input"
+                  type="text"
+                  required
+                  autoComplete="off"
+                  spellCheck={false}
+                  value={githubInput}
+                  onChange={(e) => setGithubInput(e.target.value)}
+                  placeholder="octocat"
+                  className="field sm:flex-1"
+                  disabled={submitting}
+                />
+                <button type="submit" disabled={submitting} className="btn-primary">
+                  {submitting ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                  ) : (
+                    <ArrowRight className="h-4 w-4" aria-hidden />
+                  )}
+                  {submitting ? "Generating…" : `Generate ${YEAR} Wrapped`}
+                </button>
+              </div>
+
+              <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
+                <button
+                  type="button"
+                  disabled={discovering || submitting}
+                  onClick={handleDiscover}
+                  className="link inline-flex min-h-11 items-center gap-2 text-base disabled:opacity-40"
+                >
+                  {discovering ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                  ) : (
+                    <Compass className="h-4 w-4" aria-hidden />
+                  )}
+                  {discovering ? "Looking for linked profiles" : "Find my other profiles"}
+                </button>
+                <Link href="/platforms" className="link inline-flex min-h-11 items-center text-base">
+                  See supported platforms
+                </Link>
+              </div>
+
+              <div className="mt-2 space-y-3" aria-live="polite">
+                {error && <InlineNotice tone="error">{error}</InlineNotice>}
+                {discoveryNote && <InlineNotice tone="info">{discoveryNote}</InlineNotice>}
+              </div>
+
+              {submitting && (
+                <ol className="mt-6 space-y-2" aria-live="polite">
+                  {STAGES.map((label, i) => (
+                    <li
+                      key={label}
+                      className={`flex items-center gap-3 text-base ${
+                        i < stage ? "text-bone-400" : i === stage ? "text-bone-50" : "text-bone-600"
+                      }`}
+                    >
+                      <span
+                        aria-hidden
+                        className={`h-2 w-2 rounded-full ${
+                          i < stage ? "bg-bone-600" : i === stage ? "animate-pulse bg-ember" : "bg-bone-600/40"
+                        }`}
+                      />
+                      {label}
+                    </li>
+                  ))}
+                </ol>
               )}
-              <span>
-                {submitting
-                  ? "Fetching & Generating..."
-                  : `Generate ${YEAR} Wrapped`}
-              </span>
+            </form>
+          </div>
+
+          <div className="lg:col-span-7">
+            <WrappedPreview />
+          </div>
+        </div>
+      </section>
+
+      {/* ---------------- How it works ---------------- */}
+      <section id="how" className="screen screen--section">
+        <div className="wrap">
+          <h2 className="t-h2 measure">
+            From a username to a shareable year in three steps. <span className="text-bone-400">Nothing private is ever read.</span>
+          </h2>
+          <ol className="mt-12 grid gap-6 md:grid-cols-3">
+            {STEPS.map((step) => (
+              <li key={step.n} className="panel p-8">
+                <span className="t-mono grid h-9 w-9 place-items-center rounded-[var(--r-sm)] bg-ember text-base font-medium text-ink-950">
+                  {step.n}
+                </span>
+                <h3 className="mt-6 text-2xl font-medium tracking-tight text-bone-50">
+                  {step.title}
+                </h3>
+                <p className="mt-3 text-base leading-relaxed text-bone-200">{step.body}</p>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-16 grid gap-6 md:grid-cols-3">
+            {PRINCIPLES.map((p) => (
+              <div key={p.title} className="border-t border-[color:var(--line-strong)] pt-6">
+                <h3 className="text-2xl font-medium tracking-tight text-bone-50">{p.title}</h3>
+                <p className="mt-3 max-w-[36ch] text-base leading-relaxed text-bone-200">{p.body}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ---------------- Other platforms ---------------- */}
+      <section id="platforms" className="screen screen--section">
+        <div className="wrap">
+          <h2 className="t-h2 measure">
+            Add the handles GitHub does not link.{" "}
+            <span className="text-bone-400">Each one is optional.</span>
+          </h2>
+          <div className="mt-12 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
+            {optionalPlatforms.map((plat) => (
+              <div key={plat.id}>
+                <label htmlFor={`opt-${plat.id}`} className="flex items-baseline justify-between text-base text-bone-50">
+                  {plat.name}
+                  <span className="text-[13px] text-bone-400">
+                    {plat.historical_coverage.replace(/_/g, " ")}
+                  </span>
+                </label>
+                <input
+                  id={`opt-${plat.id}`}
+                  form="generate"
+                  type="text"
+                  value={optionalHandles[plat.id] ?? ""}
+                  onChange={(e) =>
+                    setOptionalHandles((prev) => ({ ...prev, [plat.id]: e.target.value }))
+                  }
+                  placeholder="username"
+                  className="field mt-2"
+                  disabled={submitting}
+                />
+              </div>
+            ))}
+            {optionalPlatforms.length === 0 && (
+              <p className="text-base text-bone-400 sm:col-span-2">
+                The platform list is not available right now. Start the API and refresh.
+              </p>
+            )}
+          </div>
+          <div className="mt-12">
+            <button type="submit" form="generate" disabled={submitting} className="btn-primary">
+              <ArrowRight className="h-4 w-4" aria-hidden />
+              {submitting ? "Generating…" : `Generate ${YEAR} Wrapped`}
             </button>
           </div>
-        </form>
+        </div>
+      </section>
 
-        <div className="mt-10 grid gap-4 text-left sm:grid-cols-3">
-          <div className="rounded-2xl border border-white/10 bg-surface/80 p-5 backdrop-blur">
-            <ShieldCheck className="mb-3 h-5 w-5 text-emerald-400" />
-            <h3 className="font-semibold text-white">Zero Sign-Up</h3>
-            <p className="mt-1 text-xs text-slate-400">
-              No Google login, no email, no OAuth tokens, and no private data.
-            </p>
-          </div>
-          <div className="rounded-2xl border border-white/10 bg-surface/80 p-5 backdrop-blur">
-            <Terminal className="mb-3 h-5 w-5 text-cyan-400" />
-            <h3 className="font-semibold text-white">MCP-Powered Sync</h3>
-            <p className="mt-1 text-xs text-slate-400">
-              Standardized public profile discovery and honest coverage tracking.
-            </p>
-          </div>
-          <div className="rounded-2xl border border-white/10 bg-surface/80 p-5 backdrop-blur">
-            <Layers className="mb-3 h-5 w-5 text-violet-400" />
-            <h3 className="font-semibold text-white">Shareable Story</h3>
-            <p className="mt-1 text-xs text-slate-400">
-              Animated 2026 Wrapped slides with optional random share-token URLs.
-            </p>
+      <footer className="border-t border-[color:var(--line)]">
+        <div className="wrap flex flex-col justify-between gap-6 py-12 sm:flex-row sm:items-center">
+          <p className="text-base text-bone-400">TechRap {YEAR}. Made from public data.</p>
+          <div className="flex gap-6">
+            <Link href="/platforms" className="link text-base">
+              Platforms
+            </Link>
+            <Link href="/dashboard" className="link text-base">
+              Dashboard
+            </Link>
           </div>
         </div>
-      </div>
+      </footer>
     </main>
   );
 }

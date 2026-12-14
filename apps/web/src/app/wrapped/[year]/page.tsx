@@ -4,6 +4,7 @@ import { use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Globe, Lock } from "lucide-react";
 
+import { InlineNotice, StatePanel } from "@/components/ui/StatePanel";
 import { WrappedPlayer } from "@/components/wrapped/WrappedPlayer";
 import { useSession } from "@/hooks/useSession";
 import { ApiError, apiFetch } from "@/lib/api";
@@ -21,6 +22,7 @@ export default function WrappedYearPage({
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const [fetching, setFetching] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [sharing, setSharing] = useState(false);
 
   const loadWrapped = useCallback(async () => {
     setFetching(true);
@@ -31,11 +33,19 @@ export default function WrappedYearPage({
       setSessionData(data);
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) {
-        const generated = await apiFetch<WrappedSession>(
-          `/api/v1/wrapped/${year}/generate`,
-          { method: "POST" },
-        );
-        setSessionData(generated);
+        try {
+          const generated = await apiFetch<WrappedSession>(
+            `/api/v1/wrapped/${year}/generate`,
+            { method: "POST" },
+          );
+          setSessionData(generated);
+        } catch (genErr) {
+          setError(
+            genErr instanceof Error
+              ? genErr.message
+              : "Failed to generate Wrapped recap.",
+          );
+        }
       } else {
         setError(
           err instanceof Error ? err.message : "Failed to load Wrapped recap.",
@@ -55,6 +65,7 @@ export default function WrappedYearPage({
   async function handleToggleShare() {
     if (!sessionData) return;
     setError(null);
+    setSharing(true);
     try {
       if (sessionData.visibility === "public") {
         await apiFetch(`/api/v1/wrapped/${year}/share`, { method: "DELETE" });
@@ -74,62 +85,83 @@ export default function WrappedYearPage({
       setError(
         err instanceof Error ? err.message : "Failed to update share status.",
       );
+    } finally {
+      setSharing(false);
     }
   }
 
   if (loading || fetching) {
     return (
-      <main className="flex min-h-screen items-center justify-center text-slate-400">
-        Building your TechRap {year} experience...
-      </main>
+      <StatePanel
+        busy
+        eyebrow={`Compiling ${year}`}
+        title="Building your story…"
+        body="Reading your public activity and composing the chapters."
+      />
     );
   }
 
+  if (!sessionData) {
+    return (
+      <StatePanel
+        tone="error"
+        eyebrow="Something went wrong"
+        title="We couldn't load your recap."
+        body={error ?? "Please try again, or generate it from the home page."}
+        action={
+          <div className="flex gap-3">
+            <button type="button" onClick={() => void loadWrapped()} className="btn-primary">
+              Try again
+            </button>
+            <Link href="/" className="btn-ghost">
+              Back home
+            </Link>
+          </div>
+        }
+      />
+    );
+  }
+
+  const isPublic = sessionData.visibility === "public";
+
   return (
-    <main className="mx-auto max-w-4xl px-4 py-10">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href="/dashboard"
-          className="rounded-xl border border-white/10 px-3.5 py-2 text-xs text-slate-300 hover:bg-white/5"
-        >
-          Back to Dashboard
-        </Link>
-
-        {sessionData && (
-          <button
-            type="button"
-            onClick={handleToggleShare}
-            className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-medium text-white hover:bg-white/10"
-          >
-            {sessionData.visibility === "public" ? (
-              <>
-                <Globe className="h-3.5 w-3.5 text-cyan-400" />
-                Public Share Active (Click to Revoke)
-              </>
-            ) : (
-              <>
-                <Lock className="h-3.5 w-3.5 text-slate-400" />
-                Private Recap (Click to Publish Share Link)
-              </>
-            )}
-          </button>
-        )}
-      </div>
-
-      {error && (
-        <p className="mb-6 rounded-xl border border-red-500/30 bg-red-500/10 p-3.5 text-sm text-red-300">
-          {error}
-        </p>
-      )}
-
-      {sessionData && (
-        <WrappedPlayer
-          year={year}
-          story={sessionData.story}
-          dataCompleteness={sessionData.data_completeness}
-          shareUrl={shareUrl}
-        />
-      )}
-    </main>
+    <WrappedPlayer
+      year={year}
+      story={sessionData.story}
+      dataCompleteness={sessionData.data_completeness}
+      shareUrl={shareUrl}
+      toolbar={
+        <div className="space-y-4">
+          {error && <InlineNotice tone="error">{error}</InlineNotice>}
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={handleToggleShare}
+              disabled={sharing}
+              aria-pressed={isPublic}
+              className="btn-ghost"
+            >
+              {isPublic ? (
+                <>
+                  <Globe className="h-4 w-4 text-ember" aria-hidden />
+                  Public link active · revoke
+                </>
+              ) : (
+                <>
+                  <Lock className="h-4 w-4 text-bone-400" aria-hidden />
+                  Private · publish share link
+                </>
+              )}
+            </button>
+            <Link
+              href="/dashboard"
+              className="text-[13px] text-bone-400 underline-offset-4 transition-colors duration-300 hover:text-bone-50 hover:underline"
+            >
+              Back to dashboard
+            </Link>
+          </div>
+        </div>
+      }
+    />
   );
 }

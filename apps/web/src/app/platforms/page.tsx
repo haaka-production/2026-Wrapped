@@ -2,10 +2,18 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, ExternalLink, Info } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 
+import { MotionPrefProvider, Reveal } from "@/components/ui/motion";
+import { InlineNotice } from "@/components/ui/StatePanel";
 import { apiFetch } from "@/lib/api";
 import type { MCPPlatformCatalogEntry } from "@/types/platform";
+
+const STATUS_STYLE: Record<string, string> = {
+  working: "text-ember",
+  partial: "text-frost",
+  unsupported: "text-bone-600",
+};
 
 export default function SupportedPlatformsPage() {
   const [platforms, setPlatforms] = useState<MCPPlatformCatalogEntry[]>([]);
@@ -31,95 +39,103 @@ export default function SupportedPlatformsPage() {
   }, []);
 
   return (
-    <main className="mx-auto max-w-5xl px-6 py-14">
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-white">
-            Supported Public Platforms
-          </h1>
-          <p className="mt-1 text-sm text-slate-400">
-            TechRap 2026 queries only publicly accessible developer data via the
-            centralized TechRap MCP server.
-          </p>
-        </div>
-        <Link
-          href="/generate"
-          className="rounded-xl bg-gradient-to-r from-violet-600 to-blue-600 px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
-        >
-          Generate TechRap
-        </Link>
-      </div>
+    <MotionPrefProvider>
+      <main className="mx-auto max-w-[1400px] px-5 pb-24 pt-28 sm:px-8">
+        <header className="grid gap-8 lg:grid-cols-12 lg:items-end">
+          <div className="lg:col-span-8">
+            <p className="t-meta">Coverage · public platforms</p>
+            <h1 className="t-display mt-4 text-display-md text-bone-50">
+              What we can <em className="not-italic text-ember">actually</em> read.
+            </h1>
+          </div>
+          <div className="lg:col-span-4">
+            <p className="text-[15px] leading-relaxed text-bone-400">
+              TechRap queries only publicly accessible developer data via the centralized
+              MCP server — and tells you plainly where coverage is partial.
+            </p>
+            <Link href="/" className="btn-primary mt-5">
+              Generate TechRap
+            </Link>
+          </div>
+        </header>
 
-      {error && (
-        <p className="mb-6 rounded-xl border border-red-500/30 bg-red-500/10 p-3.5 text-sm text-red-300">
-          {error}
-        </p>
-      )}
+        {error && (
+          <div className="mt-8">
+            <InlineNotice tone="error">{error}</InlineNotice>
+          </div>
+        )}
 
-      {loading ? (
-        <p className="text-sm text-slate-400">Loading platform catalog...</p>
-      ) : (
-        <div className="grid gap-5 md:grid-cols-2">
-          {platforms.map((platform) => (
-            <div
-              key={platform.id}
-              className="flex flex-col justify-between rounded-3xl border border-white/10 bg-surface/90 p-6"
-            >
-              <div>
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <span className="text-xs font-semibold uppercase tracking-wider text-violet-300">
-                      {platform.category}
-                    </span>
-                    <h2 className="mt-1 text-xl font-bold text-white">
+        <div className="rule mt-14" />
+
+        {loading ? (
+          <ul aria-busy="true" aria-label="Loading platforms">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <li key={i} className="border-b border-[color:var(--line)] py-8">
+                <div className="skeleton h-7 w-48" />
+                <div className="skeleton mt-4 h-4 w-2/3" />
+              </li>
+            ))}
+          </ul>
+        ) : platforms.length === 0 && !error ? (
+          <p className="py-10 text-sm text-bone-400">No platforms are registered.</p>
+        ) : (
+          <ul>
+            {platforms.map((platform, i) => (
+              <Reveal as="li" key={platform.id} delay={Math.min(i, 6) * 0.04}>
+                <div className="group grid gap-6 border-b border-[color:var(--line)] py-8 transition-colors duration-300 hover:border-bone-400 lg:grid-cols-12">
+                  <div className="lg:col-span-4">
+                    <p className="font-mono text-[13px] text-bone-600">
+                      {String(i + 1).padStart(2, "0")} · {platform.category}
+                    </p>
+                    <h2 className="mt-2 font-display text-4xl text-bone-50 transition-transform duration-500 ease-out group-hover:translate-x-1">
                       {platform.name}
                     </h2>
-                  </div>
-                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-300">
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                    {platform.implementation_status}
-                  </span>
-                </div>
-
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {platform.supported_metrics.map((m) => (
-                    <span
-                      key={m}
-                      className="rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[11px] text-slate-300"
+                    <p
+                      className={`mt-2 font-mono text-[13px] ${
+                        STATUS_STYLE[platform.implementation_status] ?? "text-bone-400"
+                      }`}
                     >
-                      {m.replace(/_/g, " ")}
-                    </span>
-                  ))}
-                </div>
-
-                {platform.limitations && (
-                  <div className="mt-3 flex items-start gap-2 text-xs text-slate-400">
-                    <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-400" />
-                    <span>{platform.limitations}</span>
+                      ● {platform.implementation_status}
+                    </p>
                   </div>
-                )}
-              </div>
 
-              <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-4 text-xs text-slate-400">
-                <span>
-                  Coverage:{" "}
-                  <strong className="text-slate-200">
-                    {platform.historical_coverage.replace(/_/g, " ")}
-                  </strong>
-                </span>
-                <a
-                  href={platform.website}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-slate-300 hover:text-white"
-                >
-                  Website <ExternalLink className="h-3 w-3" />
-                </a>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </main>
+                  <div className="lg:col-span-5">
+                    <ul className="flex flex-wrap gap-x-4 gap-y-1.5">
+                      {platform.supported_metrics.map((m) => (
+                        <li key={m} className="font-mono text-[13px] text-bone-200">
+                          {m.replace(/_/g, " ")}
+                        </li>
+                      ))}
+                    </ul>
+                    {platform.limitations && (
+                      <p className="mt-4 max-w-md text-sm leading-relaxed text-bone-400">
+                        {platform.limitations}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex items-start justify-between gap-4 lg:col-span-3 lg:flex-col lg:items-end">
+                    <p className="font-mono text-[13px] text-bone-400">
+                      History{" "}
+                      <span className="text-bone-50">
+                        {platform.historical_coverage.replace(/_/g, " ")}
+                      </span>
+                    </p>
+                    <a
+                      href={platform.website}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-[13px] text-bone-200 transition-colors duration-300 hover:text-ember"
+                    >
+                      Website <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+                    </a>
+                  </div>
+                </div>
+              </Reveal>
+            ))}
+          </ul>
+        )}
+      </main>
+    </MotionPrefProvider>
   );
 }

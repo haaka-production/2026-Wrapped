@@ -3,6 +3,7 @@
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
 
+import { StatePanel } from "@/components/ui/StatePanel";
 import { WrappedPlayer } from "@/components/wrapped/WrappedPlayer";
 import { apiFetch } from "@/lib/api";
 import type { PublicWrapped } from "@/types/analytics";
@@ -35,54 +36,41 @@ export default function SharedWrappedPage({
 
   if (loading) {
     return (
-      <main className="flex min-h-screen items-center justify-center text-slate-400">
-        Loading shared TechRap...
-      </main>
+      <StatePanel
+        busy
+        eyebrow="Shared recap"
+        title="Opening the story…"
+        body="Loading a shared TechRap."
+      />
     );
   }
 
   if (notFound || !recap) {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center px-6 text-center">
-        <h1 className="text-2xl font-bold text-white">
-          Shared TechRap not available
-        </h1>
-        <p className="mt-2 text-sm text-slate-400">
-          This share link has expired, been revoked, or does not exist.
-        </p>
-        <Link
-          href="/"
-          className="mt-6 rounded-xl bg-white/10 px-4 py-2 text-xs font-medium text-white hover:bg-white/15"
-        >
-          Generate Your Own TechRap
-        </Link>
-      </main>
+      <StatePanel
+        tone="error"
+        eyebrow="Link unavailable"
+        title="This recap isn't available."
+        body="The share link has expired, been revoked, or never existed."
+        action={{ href: "/", label: "Make your own TechRap" }}
+      />
     );
   }
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-10">
-      <header className="mb-6 flex items-center justify-between">
+    <WrappedPlayer
+      year={recap.year}
+      story={recap.story}
+      dataCompleteness={recap.data_completeness}
+      shareUrl={typeof window !== "undefined" ? window.location.href : null}
+      toolbar={
         <div>
-          <h1 className="text-xl font-bold text-white">
-            TechRap {recap.year}
-          </h1>
-          <p className="text-xs text-slate-400">Shared public developer recap</p>
+          <p className="t-meta">Shared public developer recap</p>
+          <Link href="/generate" className="btn-primary mt-4">
+            Create your TechRap
+          </Link>
         </div>
-        <Link
-          href="/generate"
-          className="rounded-xl border border-white/10 px-3.5 py-2 text-xs text-slate-300 hover:bg-white/5"
-        >
-          Create Your TechRap
-        </Link>
-      </header>
-
-      <WrappedPlayer
-        year={recap.year}
-        story={recap.story}
-        dataCompleteness={recap.data_completeness}
-        shareUrl={typeof window !== "undefined" ? window.location.href : null}
-      />
-    </main>
+      }
+    />
   );
 }

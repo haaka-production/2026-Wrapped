@@ -3,6 +3,8 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 
+import { StatePanel } from "@/components/ui/StatePanel";
+
 export default function GenerateRedirectPage() {
   const router = useRouter();
 
@@ -10,9 +12,5 @@ export default function GenerateRedirectPage() {
     router.replace("/");
   }, [router]);
 
-  return (
-    <main className="flex min-h-screen items-center justify-center text-sm text-slate-400">
-      Redirecting to TechRap generator...
-    </main>
-  );
+  return <StatePanel busy eyebrow="One moment" title="Taking you to the generator…" />;
 }

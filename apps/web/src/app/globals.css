@@ -2,11 +2,289 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+  One system. Charcoal ground, one green accent, hairlines instead of shadows.
+  Radius scale (soft): 8 controls, 12 panels, 20 frames. Spacing 4/8/12/16/24/32/48/64/96/128.
+*/
 :root {
   color-scheme: dark;
+  --ink: #121212;
+  --ink-2: #181818;
+  --surface: #1f1f1f;
+  --line: rgba(255, 255, 255, 0.1);
+  --line-strong: rgba(255, 255, 255, 0.2);
+  --bone: #ffffff;
+  --muted: #b3b3b3;
+  --ember: #1ed760;
+  --frost: #b3b3b3;
+  --r-sm: 8px;
+  --r-md: 8px;
+  --r-lg: 16px;
+  --r-btn: 9999px;
+  --nav: 64px;
+  --gut: 24px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (min-width: 1024px) {
+  :root {
+    --nav: 72px;
+    --gut: 80px;
+  }
+}
+
+/* Scrollbars: thin, charcoal, green on hover; same on every scroll area. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #3a3a3a transparent;
+}
+*:hover {
+  scrollbar-color: #1ed760 transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: #3a3a3a;
+  border-radius: 9999px;
+  border: 2px solid #121212;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: #1ed760;
+}
+.chapter-scroll::-webkit-scrollbar,
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+html {
+  background: var(--ink);
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: auto;
+  scroll-padding-top: 0;
 }
 
 body {
-  background-color: #050714;
-  color: #f8fafc;
+  background-color: var(--ink);
+  color: var(--bone);
+  font-feature-settings: "ss01", "cv11";
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--ember);
+  color: #121212;
+}
+
+/* Focus: visible, consistent, never a glow, never under the header. */
+:focus-visible {
+  outline: 2px solid var(--ember);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.skip-link {
+  position: fixed;
+  left: 16px;
+  top: -64px;
+  z-index: 60;
+  padding: 12px 16px;
+  background: var(--ember);
+  color: #121212;
+  font-weight: 500;
+  border-radius: var(--r-sm);
+}
+.skip-link:focus {
+  top: 12px;
+}
+
+@layer components {
+  /* The page frame: equal left and right edges everywhere. */
+  .wrap {
+    @apply mx-auto w-full max-w-[1440px];
+    padding-inline: var(--gut);
+  }
+  /* A section is at least one screen, h2 first and top-aligned. */
+  .screen {
+    min-height: 100svh;
+    padding-top: calc(var(--nav) + 48px);
+    padding-bottom: 72px;
+  }
+  .screen--section {
+    padding-top: 120px;
+  }
+  @media (max-width: 639px) {
+    .screen--section {
+      padding-top: 96px;
+      padding-bottom: 48px;
+    }
+  }
+
+  /* Type roles. Sentence case, 13px labels, nothing tracked or capitalised. */
+  .t-meta {
+    @apply text-[13px] font-medium text-bone-400;
+  }
+  .t-mono {
+    @apply font-mono tabular-nums;
+  }
+  .t-display {
+    @apply font-display font-bold;
+    letter-spacing: -0.03em;
+  }
+  .t-h2 {
+    @apply font-display font-bold text-bone-50;
+    font-size: clamp(32px, 3.4vw, 48px);
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+  }
+  .measure {
+    max-width: 62ch;
+  }
+
+  .rule {
+    @apply h-px w-full bg-[color:var(--line)];
+  }
+
+  /* Buttons: one pair, 44px high, 16px label. Exactly one filled button per view. */
+  .btn {
+    @apply relative inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap
+      rounded-[var(--r-btn)] px-7 text-base font-bold
+      transition-[transform,background-color,color,border-color,opacity] duration-200 ease-out
+      active:translate-y-px active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40;
+  }
+  .btn-primary,
+  .btn-ember {
+    @apply btn bg-ember text-ink-950 hover:scale-[1.03] hover:bg-ember-soft;
+  }
+  .btn-ghost {
+    @apply btn border border-[color:var(--line-strong)] text-bone-50 hover:border-bone-400 hover:bg-white/[0.05];
+  }
+
+  /* Text link: underline draws on hover. */
+  .link {
+    @apply text-bone-50 underline decoration-[color:var(--line-strong)] underline-offset-4 transition-[text-decoration-color] duration-200 hover:decoration-bone-50;
+  }
+
+  /* Panels: one card recipe. A linked card lifts 2px. */
+  .panel {
+    @apply rounded-[var(--r-md)] border border-[color:var(--line)] bg-ink-800;
+  }
+  .card-link {
+    @apply transition-[transform,border-color] duration-200 ease-out hover:-translate-y-0.5 hover:border-[color:var(--line-strong)];
+  }
+
+  /* Inputs: boxed, visible label above, 44px. */
+  .field {
+    @apply h-11 w-full rounded-[var(--r-btn)] border border-[color:var(--line-strong)] bg-ink-900 px-5
+      text-base text-bone-50 placeholder:text-bone-600 outline-none
+      transition-colors duration-200 hover:border-bone-600 focus:border-ember;
+  }
+}
+
+/* Hatched "no data" fill: honest absence. */
+.hatch {
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.14) 0 1px,
+    transparent 1px 6px
+  );
+}
+
+/* Chapter scroller (Wrapped story) */
+.chapter-scroll {
+  height: 100svh;
+  overflow-y: auto;
+  scroll-snap-type: y proximity;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.chapter-scroll::-webkit-scrollbar {
+  display: none;
+}
+.chapter {
+  min-height: 100svh;
+  scroll-snap-align: start;
+  scroll-snap-stop: normal;
+}
+
+/* Loading skeleton */
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 25%,
+    rgba(255, 255, 255, 0.09) 50%,
+    rgba(255, 255, 255, 0.04) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 2.2s linear infinite;
+}
+
+/* The one loop in the hero window: bars rise and settle, 3.2s, restarts on hover. */
+@keyframes bar-rise {
+  0%, 100% { transform: scaleX(0.55); }
+  45%, 70% { transform: scaleX(1); }
+}
+.loop-bar {
+  transform-origin: left center;
+  animation: bar-rise 3.2s var(--ease-out) infinite;
+}
+.preview:hover .loop-bar {
+  animation-play-state: running;
+}
+
+/* Story: segment fill, pop-in, drift. */
+@keyframes seg-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes pop { 0% { opacity: 0; transform: scale(0.82) translateY(24px); } 60% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes slide-in { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+@keyframes bar-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes float-a { 0%,100% { transform: translate(0,0) rotate(0deg); } 50% { transform: translate(10px,-14px) rotate(6deg); } }
+@keyframes digit-rise { from { transform: translateY(110%); } to { transform: translateY(0); } }
+@keyframes caret { 0%,49% { opacity: 1; } 50%,100% { opacity: 0; } }
+@keyframes spin-slow { to { transform: rotate(360deg); } }
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes dot-in { from { opacity: 0; transform: scale(0); } to { opacity: var(--o, 1); transform: scale(1); } }
+@keyframes dot-wave { 0%,100% { transform: scale(1); } 50% { transform: scale(1.5); } }
+@keyframes bar-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes ring-pulse { 0% { transform: scale(0.7); opacity: 0.5; } 100% { transform: scale(1.5); opacity: 0; } }
+@keyframes chevron-up { 0% { transform: translateY(40px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-120px); opacity: 0; } }
+@keyframes card-from-right { from { opacity: 0; transform: translateX(90px) rotate(8deg); } to { opacity: 1; transform: translateX(0) rotate(var(--r, 0deg)); } }
+@keyframes card-from-left { from { opacity: 0; transform: translateX(-90px) rotate(-8deg); } to { opacity: 1; transform: translateX(0) rotate(var(--r, 0deg)); } }
+@keyframes blur-in { from { opacity: 0; filter: blur(14px); transform: translateY(12px); } to { opacity: 1; filter: blur(0); transform: none; } }
+@keyframes sticker-in { 0% { opacity: 0; transform: scale(0.3) rotate(-30deg); } 70% { transform: scale(1.06) rotate(var(--r, 0deg)); } 100% { opacity: 1; transform: scale(1) rotate(var(--r, 0deg)); } }
+@keyframes bob { 0%,100% { translate: 0 0; } 50% { translate: 0 -8px; } }
+@keyframes bubble-in { from { opacity: 0; transform: scale(0.5) translateY(20px); } to { opacity: 1; transform: none; } }
+@keyframes orbit { to { transform: rotate(360deg); } }
+.story-pop { animation: pop 0.8s var(--ease-out) both; }
+.story-in { animation: slide-in 0.7s var(--ease-out) both; }
+.story-bar { transform-origin: bottom center; animation: bar-grow 0.9s var(--ease-out) both; }
+.story-float { animation: float-a 7s ease-in-out infinite; }
+
+/* Hero entrance: once on load. */
+@keyframes enter {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+[data-enter] > * {
+  animation: enter 0.6s var(--ease-out) both;
+}
+[data-enter] > *:nth-child(2) { animation-delay: 0.08s; }
+[data-enter] > *:nth-child(3) { animation-delay: 0.16s; }
+[data-enter] > *:nth-child(4) { animation-delay: 0.24s; }
+[data-enter] > *:nth-child(5) { animation-delay: 0.32s; }
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .chapter-scroll {
+    scroll-snap-type: none;
+  }
 }
